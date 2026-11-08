@@ -49,15 +49,22 @@ function IncidenciaDetallePage() {
     setErrorOrden
   ] = useState('')
 
-  const [
-    ordenForm,
-  ] = useState({
-    responsableId: '3',
-    fechaEstimadaFin: ''
-  })
-
   const [responsables, setResponsables] =
     useState<OrdenResponsable[]>([])
+
+  const puedeCrearOrden =
+    tienePermiso('orden.crear')
+
+  const [cargandoCatalogos, setCargandoCatalogos] =
+    useState(false)
+
+  const [errorCatalogos, setErrorCatalogos] =
+    useState('')
+
+  const catalogosListos =
+    !cargandoCatalogos &&
+    errorCatalogos === '' &&
+    responsables.length > 0
 
   const [formOrden, setFormOrden] = useState({
     responsableId: '',
@@ -66,50 +73,136 @@ function IncidenciaDetallePage() {
 
   useEffect(() => {
 
+    let vigente = true
+
     const cargarIncidencia = async () => {
 
-      if (!id) {
-        setError('Incidencia no válida')
-        setCargando(false)
-        return
-      }
+      setCargando(true)
+      setError('')
+      setIncidencia(null)
 
       try {
 
-        setCargando(true)
-        setError('')
+        const incidenciaId =
+          Number(id)
 
-        const [
-          dataIncidencia,
-          dataResponsables
-        ] = await Promise.all([
-          obtenerIncidencia(Number(id)),
-          listarResponsablesDisponibles()
-        ])
+        if (
+          !Number.isSafeInteger(
+            incidenciaId
+          ) ||
+          incidenciaId <= 0
+        ) {
+          throw new Error(
+            'Incidencia no válida'
+          )
+        }
 
-        setIncidencia(dataIncidencia)
-        setResponsables(dataResponsables)
+        const data =
+          await obtenerIncidencia(
+            incidenciaId
+          )
+
+        if (vigente) {
+          setIncidencia(data)
+        }
 
       } catch (error) {
 
-        console.error(error)
+        if (vigente) {
 
-        setError(
-          'No se pudo cargar la incidencia'
-        )
+          setError(
+            error instanceof Error
+              ? error.message
+              : 'No se pudo cargar la incidencia'
+          )
+
+        }
 
       } finally {
 
-        setCargando(false)
+        if (vigente) {
+          setCargando(false)
+        }
 
       }
-
     }
 
-    cargarIncidencia()
+    void cargarIncidencia()
+
+    return () => {
+      vigente = false
+    }
 
   }, [id])
 
+  useEffect(() => {
+
+    if (
+      !mostrarGenerarOrden ||
+      !puedeCrearOrden
+    ) {
+      return
+    }
+
+    let vigente = true
+
+    const cargarCatalogos =
+      async () => {
+
+        setCargandoCatalogos(true)
+        setErrorCatalogos('')
+        setResponsables([])
+
+        try {
+
+          const data =
+            await listarResponsablesDisponibles()
+
+          if (!vigente) {
+            return
+          }
+
+          setResponsables(data)
+
+          if (data.length === 0) {
+
+            setErrorCatalogos(
+              'No hay responsables disponibles para generar la orden.'
+            )
+
+          }
+
+        } catch (error) {
+
+          if (vigente) {
+
+            setErrorCatalogos(
+              error instanceof Error
+                ? error.message
+                : 'No se pudieron cargar los responsables'
+            )
+
+          }
+
+        } finally {
+
+          if (vigente) {
+            setCargandoCatalogos(false)
+          }
+
+        }
+      }
+
+    void cargarCatalogos()
+
+    return () => {
+      vigente = false
+    }
+
+  }, [
+    mostrarGenerarOrden,
+    puedeCrearOrden
+  ])
 
   const mostrarPrioridad = (
     prioridad: string
@@ -200,18 +293,46 @@ function IncidenciaDetallePage() {
 
     e.preventDefault()
 
-    if (!incidencia) {
+    if (!incidencia || generandoOrden) {
       return
     }
 
-    if (!ordenForm.responsableId) {
+    setErrorOrden('')
+
+    if (!puedeCrearOrden) {
 
       setErrorOrden(
-        'Debe indicar un responsable'
+        'No tienes permiso para generar órdenes de trabajo.'
       )
 
       return
     }
+
+    if (!catalogosListos) {
+
+      setErrorOrden(
+        errorCatalogos ||
+        'Espera a que termine la carga de responsables.'
+      )
+
+      return
+    }
+
+    const responsableId = Number(formOrden.responsableId)
+
+    const responsableValido =
+      formOrden.responsableId !== '' &&
+      Number.isSafeInteger(responsableId) &&
+      responsableId > 0 &&
+      responsables.some(
+        responsable => responsable.id === responsableId
+      )
+
+    if (!responsableValido) {
+      setErrorOrden('Debe seleccionar un responsable válido')
+      return
+    }
+
 
     try {
 
@@ -231,16 +352,13 @@ function IncidenciaDetallePage() {
           tipo:
             'CORRECTIVO',
 
-          responsableId:
-            Number(
-              ordenForm.responsableId
-            ),
+          responsableId,
 
           proveedorId:
             null,
 
           fechaEstimadaFin:
-            ordenForm.fechaEstimadaFin ||
+            formOrden.fechaEstimadaFin ||
             null
         })
 
@@ -387,8 +505,12 @@ function IncidenciaDetallePage() {
                   onClick={() => {
 
                     setErrorOrden('')
+                    setErrorCatalogos('')
+                    setResponsables([])
+                    setCargandoCatalogos(true)
 
                     setMostrarGenerarOrden(true)
+
                   }}
                 >
                   Generar orden de trabajo
@@ -699,6 +821,27 @@ function IncidenciaDetallePage() {
 
                 </div>
 
+                {cargandoCatalogos && (
+
+                  <p
+                    className="incidencia-form-error"
+                    role="status"
+                  >
+                    Cargando responsables...
+                  </p>
+
+                )}
+
+                {errorCatalogos && (
+
+                  <p
+                    className="incidencia-form-error"
+                    role="alert"
+                  >
+                    {errorCatalogos}
+                  </p>
+
+                )}
 
                 <form
                   className="incidencia-form"
@@ -837,7 +980,10 @@ function IncidenciaDetallePage() {
                     <button
                       type="submit"
                       className="btn-guardar-incidencia"
-                      disabled={generandoOrden}
+                      disabled={
+                        generandoOrden ||
+                        !catalogosListos
+                      }
                     >
                       {generandoOrden
                         ? 'Generando...'

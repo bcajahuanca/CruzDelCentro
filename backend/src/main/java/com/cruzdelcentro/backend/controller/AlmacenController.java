@@ -18,126 +18,126 @@ import java.util.Map;
 @RequestMapping("/api/almacen")
 public class AlmacenController {
 
-    private final AlmacenService almacenService;
+        private final AlmacenService almacenService;
 
-    public AlmacenController(
-            AlmacenService almacenService) {
-        this.almacenService = almacenService;
-    }
-
-    @PreAuthorize("hasAnyAuthority('inventario.editar', 'historial.leer')")
-    @GetMapping("/existencias")
-    public AlmacenExistenciasPaginadoResponse listarExistencias(
-
-            @RequestParam(defaultValue = "0") int page,
-
-            @RequestParam(defaultValue = "") String busqueda,
-
-            @RequestParam(required = false) Long almacenId,
-
-            @RequestParam(defaultValue = "TODOS") String estadoStock) {
-
-        if (page < 0) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "La página no puede ser negativa");
+        public AlmacenController(
+                        AlmacenService almacenService) {
+                this.almacenService = almacenService;
         }
 
-        if (!List.of(
-                "TODOS",
-                "NORMAL",
-                "BAJO",
-                "SIN_STOCK").contains(estadoStock)) {
+        @PreAuthorize("hasAuthority('inventario.leer')")
+        @GetMapping("/existencias")
+        public AlmacenExistenciasPaginadoResponse listarExistencias(
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Estado de stock inválido");
+                        @RequestParam(defaultValue = "0") int page,
+
+                        @RequestParam(defaultValue = "") String busqueda,
+
+                        @RequestParam(required = false) Long almacenId,
+
+                        @RequestParam(defaultValue = "TODOS") String estadoStock) {
+
+                if (page < 0) {
+
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "La página no puede ser negativa");
+                }
+
+                if (!List.of(
+                                "TODOS",
+                                "NORMAL",
+                                "BAJO",
+                                "SIN_STOCK").contains(estadoStock)) {
+
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "Estado de stock inválido");
+                }
+
+                return almacenService.listarExistencias(
+                                page,
+                                busqueda,
+                                almacenId,
+                                estadoStock);
         }
 
-        return almacenService.listarExistencias(
-                page,
-                busqueda,
-                almacenId,
-                estadoStock);
-    }
+        @PreAuthorize("hasAuthority('inventario.leer')")
+        @GetMapping("/movimientos")
+        public Map<String, Object> listarMovimientos(
 
-    @PreAuthorize("hasAnyAuthority('inventario.editar', 'historial.leer')")
-    @GetMapping("/movimientos")
-    public Map<String, Object> listarMovimientos(
+                        @RequestParam(defaultValue = "0") int page,
 
-            @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(required = false) Long repuestoId,
 
-            @RequestParam(required = false) Long repuestoId,
+                        @RequestParam(required = false) Long almacenId,
 
-            @RequestParam(required = false) Long almacenId,
+                        @RequestParam(defaultValue = "TODOS") String tipo,
 
-            @RequestParam(defaultValue = "TODOS") String tipo,
+                        @RequestParam(required = false) String fechaDesde,
 
-            @RequestParam(required = false) String fechaDesde,
+                        @RequestParam(required = false) String fechaHasta) {
 
-            @RequestParam(required = false) String fechaHasta) {
+                if (page < 0) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "La página no puede ser negativa");
+                }
 
-        if (page < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "La página no puede ser negativa");
+                if (!List.of(
+                                "TODOS",
+                                "ENTRADA",
+                                "SALIDA",
+                                "DEVOLUCION",
+                                "AJUSTE_POSITIVO",
+                                "AJUSTE_NEGATIVO").contains(tipo)) {
+
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "Tipo de movimiento inválido");
+                }
+
+                if (fechaDesde != null &&
+                                fechaHasta != null &&
+                                !fechaDesde.isBlank() &&
+                                !fechaHasta.isBlank() &&
+                                fechaDesde.compareTo(fechaHasta) > 0) {
+
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "La fecha desde no puede ser posterior a la fecha hasta");
+                }
+
+                return almacenService.listarMovimientos(
+                                page,
+                                repuestoId,
+                                almacenId,
+                                tipo,
+                                fechaDesde,
+                                fechaHasta);
         }
 
-        if (!List.of(
-                "TODOS",
-                "ENTRADA",
-                "SALIDA",
-                "DEVOLUCION",
-                "AJUSTE_POSITIVO",
-                "AJUSTE_NEGATIVO").contains(tipo)) {
+        @PreAuthorize("hasAuthority('inventario.editar')")
+        @PostMapping("/movimientos/entrada")
+        @ResponseStatus(HttpStatus.CREATED)
+        public void registrarEntrada(
+                        @RequestBody EntradaRepuestoRequest request,
+                        Authentication authentication) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Tipo de movimiento inválido");
+                almacenService.registrarEntrada(
+                                request,
+                                authentication.getName());
         }
 
-        if (fechaDesde != null &&
-                fechaHasta != null &&
-                !fechaDesde.isBlank() &&
-                !fechaHasta.isBlank() &&
-                fechaDesde.compareTo(fechaHasta) > 0) {
+        @PreAuthorize("hasAuthority('inventario.editar')")
+        @PostMapping("/movimientos/ajuste")
+        @ResponseStatus(HttpStatus.CREATED)
+        public void registrarAjuste(
+                        @RequestBody AjusteRepuestoRequest request,
+                        Authentication authentication) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "La fecha desde no puede ser posterior a la fecha hasta");
+                almacenService.registrarAjuste(
+                                request,
+                                authentication.getName());
         }
-
-        return almacenService.listarMovimientos(
-                page,
-                repuestoId,
-                almacenId,
-                tipo,
-                fechaDesde,
-                fechaHasta);
-    }
-
-    @PreAuthorize("hasAuthority('inventario.editar')")
-    @PostMapping("/movimientos/entrada")
-    @ResponseStatus(HttpStatus.CREATED)
-    public void registrarEntrada(
-            @RequestBody EntradaRepuestoRequest request,
-            Authentication authentication) {
-
-        almacenService.registrarEntrada(
-                request,
-                authentication.getName());
-    }
-
-    @PreAuthorize("hasAuthority('inventario.editar')")
-    @PostMapping("/movimientos/ajuste")
-    @ResponseStatus(HttpStatus.CREATED)
-    public void registrarAjuste(
-            @RequestBody AjusteRepuestoRequest request,
-            Authentication authentication) {
-
-        almacenService.registrarAjuste(
-                request,
-                authentication.getName());
-    }
 }

@@ -11,12 +11,14 @@ import {
 } from '../context/AuthContext'
 
 import type {
-  Mantenimiento
+  Mantenimiento,
+  ResponsableMantenimiento
 } from '../types/Mantenimiento'
 
 import {
   listarMantenimientos,
-  crearMantenimiento
+  crearMantenimiento,
+  listarResponsablesMantenimiento
 } from '../services/mantemientoService'
 
 import type {
@@ -71,7 +73,8 @@ function MantenimientoPage() {
     fechaVencimiento: '',
     kilometrajeObjetivo: '',
     inicioProgramado: '',
-    finProgramado: ''
+    finProgramado: '',
+    responsableId: ''
   })
 
   const [
@@ -177,8 +180,14 @@ function MantenimientoPage() {
     planId: '',
     unidadId: '',
     fechaBase: '',
-    kilometrajeBase: ''
+    kilometrajeBase: '',
+    responsableId: ''
   })
+
+  const [
+    responsables,
+    setResponsables
+  ] = useState<ResponsableMantenimiento[]>([])
 
   useEffect(() => {
 
@@ -265,6 +274,31 @@ function MantenimientoPage() {
 
   }, [])
 
+  useEffect(() => {
+
+    const cargarResponsables = async () => {
+
+      try {
+
+        const data =
+          await listarResponsablesMantenimiento()
+
+        setResponsables(data)
+
+      } catch (error) {
+
+        console.error(
+          'Error cargando responsables:',
+          error
+        )
+
+      }
+    }
+
+    cargarResponsables()
+
+  }, [])
+
   const mantenimientosFiltrados =
     useMemo(() => {
 
@@ -292,13 +326,13 @@ function MantenimientoPage() {
           const coincideTipo =
             tipoFiltro === 'TODOS' ||
             mantenimiento.tipo ===
-              tipoFiltro
+            tipoFiltro
 
 
           const coincideSituacion =
             situacionFiltro === 'TODOS' ||
             mantenimiento.situacion ===
-              situacionFiltro
+            situacionFiltro
 
 
           return (
@@ -360,6 +394,14 @@ function MantenimientoPage() {
       return
     }
 
+    if (!form.responsableId) {
+      setErrorFormulario(
+        'Debe seleccionar un responsable'
+      )
+
+      return
+    }
+
     try {
 
       setGuardando(true)
@@ -371,8 +413,8 @@ function MantenimientoPage() {
 
         tipo:
           form.tipo as
-            'PREVENTIVO' |
-            'CORRECTIVO',
+          'PREVENTIVO' |
+          'CORRECTIVO',
 
         descripcion:
           form.descripcion.trim(),
@@ -384,8 +426,8 @@ function MantenimientoPage() {
         kilometrajeObjetivo:
           form.kilometrajeObjetivo
             ? Number(
-                form.kilometrajeObjetivo
-              )
+              form.kilometrajeObjetivo
+            )
             : null,
 
         inicioProgramado:
@@ -396,7 +438,7 @@ function MantenimientoPage() {
           form.finProgramado ||
           null,
 
-        responsableId: 3,
+        responsableId: Number(form.responsableId),
 
         planUnidadId: null,
 
@@ -421,7 +463,8 @@ function MantenimientoPage() {
         fechaVencimiento: '',
         kilometrajeObjetivo: '',
         inicioProgramado: '',
-        finProgramado: ''
+        finProgramado: '',
+        responsableId: ''
       })
 
       setMostrarFormulario(false)
@@ -625,7 +668,7 @@ function MantenimientoPage() {
 
     if (
       planForm.criterio ===
-        'KILOMETRAJE' &&
+      'KILOMETRAJE' &&
       !planForm.intervaloKm
     ) {
       setErrorPlan(
@@ -674,25 +717,25 @@ function MantenimientoPage() {
 
         criterio:
           planForm.criterio as
-            'FECHA' |
-            'KILOMETRAJE' |
-            'MIXTO',
+          'FECHA' |
+          'KILOMETRAJE' |
+          'MIXTO',
 
         intervaloDias:
           planForm.criterio ===
             'KILOMETRAJE'
             ? null
             : Number(
-                planForm.intervaloDias
-              ),
+              planForm.intervaloDias
+            ),
 
         intervaloKm:
           planForm.criterio ===
             'FECHA'
             ? null
             : Number(
-                planForm.intervaloKm
-              ),
+              planForm.intervaloKm
+            ),
 
         anticipacionDias:
           Number(
@@ -812,15 +855,16 @@ function MantenimientoPage() {
           Number(
             asignacionForm.kilometrajeBase
           ),
-        
-          responsableId: 3
+
+        responsableId: 3
       })
 
       setAsignacionForm({
         planId: '',
         unidadId: '',
         fechaBase: '',
-        kilometrajeBase: ''
+        kilometrajeBase: '',
+        responsableId: ''
       })
 
       setMostrarAsignarPlan(false)
@@ -868,96 +912,96 @@ function MantenimientoPage() {
 
           <div className="mantenimiento-header-acciones">
 
-          <div className="mantenimiento-selector-vista">
+            <div className="mantenimiento-selector-vista">
 
-            <button
-              type="button"
-              className={
-                vista === 'LISTA'
-                  ? 'activo'
-                  : ''
-              }
-              onClick={() =>
-                setVista('LISTA')
-              }
-            >
-              Lista
-            </button>
+              <button
+                type="button"
+                className={
+                  vista === 'LISTA'
+                    ? 'activo'
+                    : ''
+                }
+                onClick={() =>
+                  setVista('LISTA')
+                }
+              >
+                Lista
+              </button>
 
 
-            <button
-              type="button"
-              className={
-                vista === 'CALENDARIO'
-                  ? 'activo'
-                  : ''
-              }
-              onClick={() =>
-                setVista('CALENDARIO')
-              }
-            >
-              Calendario
-            </button>
+              <button
+                type="button"
+                className={
+                  vista === 'CALENDARIO'
+                    ? 'activo'
+                    : ''
+                }
+                onClick={() =>
+                  setVista('CALENDARIO')
+                }
+              >
+                Calendario
+              </button>
+
+            </div>
+
+
+            {tienePermiso(
+              'mantenimiento.planificar'
+            ) && (
+
+                <>
+                  <button
+                    type="button"
+                    className="btn-plan-mantenimiento"
+                    onClick={() => {
+
+                      setErrorPlan('')
+
+                      setMostrarPlanFormulario(
+                        true
+                      )
+                    }}
+                  >
+                    + Crear plan preventivo
+                  </button>
+
+
+                  <button
+                    type="button"
+                    className="btn-asignar-plan"
+                    onClick={() => {
+
+                      setErrorAsignacion('')
+
+                      setMostrarAsignarPlan(
+                        true
+                      )
+                    }}
+                  >
+                    Asignar plan a unidad
+                  </button>
+
+
+                  <button
+                    type="button"
+                    className="btn-programar-mantenimiento"
+                    onClick={() => {
+
+                      setErrorFormulario('')
+
+                      setMostrarFormulario(
+                        true
+                      )
+                    }}
+                  >
+                    + Programar mantenimiento
+                  </button>
+                </>
+
+              )}
 
           </div>
-
-
-          {tienePermiso(
-            'mantenimiento.planificar'
-          ) && (
-
-            <>
-              <button
-                type="button"
-                className="btn-plan-mantenimiento"
-                onClick={() => {
-
-                  setErrorPlan('')
-
-                  setMostrarPlanFormulario(
-                    true
-                  )
-                }}
-              >
-                + Crear plan preventivo
-              </button>
-
-
-              <button
-                type="button"
-                className="btn-asignar-plan"
-                onClick={() => {
-
-                  setErrorAsignacion('')
-
-                  setMostrarAsignarPlan(
-                    true
-                  )
-                }}
-              >
-                Asignar plan a unidad
-              </button>
-
-
-              <button
-                type="button"
-                className="btn-programar-mantenimiento"
-                onClick={() => {
-
-                  setErrorFormulario('')
-
-                  setMostrarFormulario(
-                    true
-                  )
-                }}
-              >
-                + Programar mantenimiento
-              </button>
-            </>
-
-          )}
-
-        </div>
 
         </div>
 
@@ -1143,1225 +1187,1266 @@ function MantenimientoPage() {
 
         {/* TABLA */}
 
-        {!cargando && 
-          !error && 
+        {!cargando &&
+          !error &&
           vista === 'LISTA' && (
 
-          <div className="mantenimiento-tabla-wrapper">
+            <div className="mantenimiento-tabla-wrapper">
 
-            <table className="mantenimiento-tabla">
+              <table className="mantenimiento-tabla">
 
-              <thead>
+                <thead>
 
-                <tr>
+                  <tr>
 
-                  <th>
-                    Unidad
-                  </th>
+                    <th>
+                      Unidad
+                    </th>
 
-                  <th>
-                    Tipo
-                  </th>
+                    <th>
+                      Tipo
+                    </th>
 
-                  <th>
-                    Descripción
-                  </th>
+                    <th>
+                      Descripción
+                    </th>
 
-                  <th>
-                    Fecha vencimiento
-                  </th>
+                    <th>
+                      Fecha vencimiento
+                    </th>
 
-                  <th>
-                    Km objetivo
-                  </th>
+                    <th>
+                      Km objetivo
+                    </th>
 
-                  <th>
-                    Km actual
-                  </th>
+                    <th>
+                      Km actual
+                    </th>
 
-                  <th>
-                    Responsable
-                  </th>
+                    <th>
+                      Responsable
+                    </th>
 
-                  <th>
-                    Situación
-                  </th>
+                    <th>
+                      Situación
+                    </th>
 
-                  <th>
-                    Acciones
-                  </th>
+                    <th>
+                      Acciones
+                    </th>
 
-                </tr>
+                  </tr>
 
-              </thead>
+                </thead>
 
 
-              <tbody>
+                <tbody>
 
-                {mantenimientosFiltrados.map(
-                  mantenimiento => (
+                  {mantenimientosFiltrados.map(
+                    mantenimiento => (
 
-                    <tr
-                      key={mantenimiento.id}
-                    >
+                      <tr
+                        key={mantenimiento.id}
+                      >
 
-                      <td>
+                        <td>
 
-                        <strong>
-                          PAD{' '}
-                          {
-                            mantenimiento.unidadCodigo
-                          }
-                        </strong>
-
-                        {mantenimiento.placa && (
-
-                          <span className="mantenimiento-placa">
-
+                          <strong>
+                            PAD{' '}
                             {
-                              mantenimiento.placa
+                              mantenimiento.unidadCodigo
                             }
+                          </strong>
 
+                          {mantenimiento.placa && (
+
+                            <span className="mantenimiento-placa">
+
+                              {
+                                mantenimiento.placa
+                              }
+
+                            </span>
+
+                          )}
+
+                        </td>
+
+
+                        <td>
+
+                          <span
+                            className={
+                              `mantenimiento-tipo ${mantenimiento.tipo
+                                .toLowerCase()
+                              }`
+                            }
+                          >
+                            {mostrarTipo(
+                              mantenimiento.tipo
+                            )}
                           </span>
 
-                        )}
-
-                      </td>
+                        </td>
 
 
-                      <td>
+                        <td>
 
-                        <span
-                          className={
-                            `mantenimiento-tipo ${
-                              mantenimiento.tipo
-                                .toLowerCase()
-                            }`
+                          {
+                            mantenimiento.descripcion
                           }
-                        >
-                          {mostrarTipo(
-                            mantenimiento.tipo
+
+                        </td>
+
+
+                        <td>
+
+                          {mostrarFecha(
+                            mantenimiento
+                              .fechaVencimiento
                           )}
-                        </span>
 
-                      </td>
-
-
-                      <td>
-
-                        {
-                          mantenimiento.descripcion
-                        }
-
-                      </td>
+                        </td>
 
 
-                      <td>
+                        <td>
 
-                        {mostrarFecha(
-                          mantenimiento
-                            .fechaVencimiento
-                        )}
-
-                      </td>
-
-
-                      <td>
-
-                        {mantenimiento
-                          .kilometrajeObjetivo !==
-                        null
-                          ? mostrarKilometraje(
+                          {mantenimiento
+                            .kilometrajeObjetivo !==
+                            null
+                            ? mostrarKilometraje(
                               mantenimiento
                                 .kilometrajeObjetivo
                             )
-                          : '—'
-                        }
-
-                      </td>
-
-
-                      <td>
-
-                        {mostrarKilometraje(
-                          mantenimiento
-                            .kilometrajeActual
-                        )}
-
-                      </td>
-
-
-                      <td>
-
-                        {
-                          mantenimiento.responsable
-                        }
-
-                      </td>
-
-
-                      <td>
-
-                        <span
-                          className={
-                            `mantenimiento-situacion ${
-                              mantenimiento.situacion
-                                .toLowerCase()
-                            }`
+                            : '—'
                           }
-                        >
 
-                          {mostrarSituacion(
-                            mantenimiento.situacion
+                        </td>
+
+
+                        <td>
+
+                          {mostrarKilometraje(
+                            mantenimiento
+                              .kilometrajeActual
                           )}
 
-                        </span>
-
-                      </td>
+                        </td>
 
 
-                      <td>
-                        <button
-                          type="button"
-                          className="btn-ver-mantenimiento"
-                          onClick={() =>
-                            navigate(
-                              `/mantenimiento/${mantenimiento.id}`
-                            )
+                        <td>
+
+                          {
+                            mantenimiento.responsable
                           }
-                        >
-                          Ver
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                )}
 
-              </tbody>
-
-            </table>
+                        </td>
 
 
-            {mantenimientosFiltrados.length === 0 && (
+                        <td>
 
-              <p className="mantenimiento-vacio">
+                          <span
+                            className={
+                              `mantenimiento-situacion ${mantenimiento.situacion
+                                .toLowerCase()
+                              }`
+                            }
+                          >
 
-                No se encontraron mantenimientos.
+                            {mostrarSituacion(
+                              mantenimiento.situacion
+                            )}
 
-              </p>
+                          </span>
 
-            )}
+                        </td>
 
-          </div>
 
-        )}
+                        <td>
+                          <button
+                            type="button"
+                            className="btn-ver-mantenimiento"
+                            onClick={() =>
+                              navigate(
+                                `/mantenimiento/${mantenimiento.id}`
+                              )
+                            }
+                          >
+                            Ver
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  )}
+
+                </tbody>
+
+              </table>
+
+
+              {mantenimientosFiltrados.length === 0 && (
+
+                <p className="mantenimiento-vacio">
+
+                  No se encontraron mantenimientos.
+
+                </p>
+
+              )}
+
+            </div>
+
+          )}
 
         {!cargando &&
           !error &&
           vista === 'CALENDARIO' && (
 
-          <CalendarioMantenimiento
-            mantenimientos={
-              mantenimientosFiltrados
-            }
-          />
+            <CalendarioMantenimiento
+              mantenimientos={
+                mantenimientosFiltrados
+              }
+            />
 
-        )}
+          )}
 
-        {mostrarFormulario && 
+        {mostrarFormulario &&
           tienePermiso('mantenimiento.planificar') && (
 
-          <div className="mantenimiento-modal-fondo">
+            <div className="mantenimiento-modal-fondo">
 
-            <div className="mantenimiento-modal">
+              <div className="mantenimiento-modal">
 
-              <div className="mantenimiento-modal-header">
+                <div className="mantenimiento-modal-header">
 
-                <div>
+                  <div>
 
-                  <h2>
-                    Programar mantenimiento
-                  </h2>
+                    <h2>
+                      Programar mantenimiento
+                    </h2>
 
-                  <p>
-                    Registra una nueva intervención
-                    para una unidad.
-                  </p>
-
-                </div>
-
-
-                <button
-                  type="button"
-                  className="mantenimiento-modal-cerrar"
-                  onClick={() =>
-                    setMostrarFormulario(false)
-                  }
-                >
-                  ×
-                </button>
-
-              </div>
-
-
-              <form
-                className="mantenimiento-form"
-                onSubmit={programarMantenimiento}
-              >
-
-                <div className="mantenimiento-form-grid">
-
-
-                  {/* UNIDAD */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Unidad *
-                    </label>
-
-                    <select
-                      value={form.unidadId}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          unidadId:
-                            e.target.value
-                        })
-                      }
-                      required
-                    >
-
-                      <option value="">
-                        Seleccionar unidad
-                      </option>
-
-                      {[...unidades]
-                        .sort(
-                          (a, b) =>
-                            Number(a.codigo) -
-                            Number(b.codigo)
-                        )
-                        .map((unidad) => (
-
-                          <option
-                            key={unidad.id}
-                            value={unidad.id}
-                          >
-                            PAD {unidad.codigo}
-                            {unidad.placa
-                              ? ` - ${unidad.placa}`
-                              : ''}
-                          </option>
-
-                        ))}
-
-                    </select>
+                    <p>
+                      Registra una nueva intervención
+                      para una unidad.
+                    </p>
 
                   </div>
 
-
-                  {/* TIPO */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Tipo *
-                    </label>
-
-                    <select
-                      value={form.tipo}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          tipo: e.target.value
-                        })
-                      }
-                    >
-
-                      <option value="CORRECTIVO">
-                        Correctivo
-                      </option>
-
-                      <option value="PREVENTIVO">
-                        Preventivo
-                      </option>
-
-                    </select>
-
-                  </div>
-
-
-                  {/* FECHA VENCIMIENTO */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Fecha de vencimiento
-                    </label>
-
-                    <input
-                      type="date"
-                      value={
-                        form.fechaVencimiento
-                      }
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          fechaVencimiento:
-                            e.target.value
-                        })
-                      }
-                    />
-
-                  </div>
-
-
-                  {/* KM OBJETIVO */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Kilometraje objetivo
-                    </label>
-
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="Ej. 360000"
-                      value={
-                        form.kilometrajeObjetivo
-                      }
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          kilometrajeObjetivo:
-                            e.target.value
-                        })
-                      }
-                    />
-
-                  </div>
-
-
-                  {/* INICIO */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Inicio programado
-                    </label>
-
-                    <input
-                      type="datetime-local"
-                      value={
-                        form.inicioProgramado
-                      }
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          inicioProgramado:
-                            e.target.value
-                        })
-                      }
-                    />
-
-                  </div>
-
-
-                  {/* FIN */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Fin programado
-                    </label>
-
-                    <input
-                      type="datetime-local"
-                      value={
-                        form.finProgramado
-                      }
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          finProgramado:
-                            e.target.value
-                        })
-                      }
-                    />
-
-                  </div>
-
-
-                  {/* DESCRIPCIÓN */}
-
-                  <div
-                    className="
-                      mantenimiento-campo
-                      mantenimiento-campo-completo
-                    "
-                  >
-
-                    <label>
-                      Descripción *
-                    </label>
-
-                    <textarea
-                      rows={4}
-                      placeholder="Describe el mantenimiento a realizar..."
-                      value={form.descripcion}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          descripcion:
-                            e.target.value
-                        })
-                      }
-                      required
-                    />
-
-                  </div>
-
-                </div>
-
-
-                <p className="mantenimiento-form-ayuda">
-                  Debe indicar al menos una fecha de
-                  vencimiento o un kilometraje objetivo.
-                </p>
-
-
-                {errorFormulario && (
-
-                  <p className="mantenimiento-form-error">
-                    {errorFormulario}
-                  </p>
-
-                )}
-
-
-                <div className="mantenimiento-form-acciones">
 
                   <button
                     type="button"
-                    className="btn-cancelar-mantenimiento"
-                    disabled={guardando}
+                    className="mantenimiento-modal-cerrar"
                     onClick={() =>
                       setMostrarFormulario(false)
                     }
                   >
-                    Cancelar
-                  </button>
-
-
-                  <button
-                    type="submit"
-                    className="btn-guardar-mantenimiento"
-                    disabled={guardando}
-                  >
-
-                    {guardando
-                      ? 'Programando...'
-                      : 'Programar mantenimiento'
-                    }
-
+                    ×
                   </button>
 
                 </div>
 
-              </form>
 
-            </div>
-
-          </div>
-
-        )}
-
-        {mostrarPlanFormulario && 
-          tienePermiso('mantenimiento.planificar') && (
-
-          <div className="mantenimiento-modal-fondo">
-
-            <div className="mantenimiento-modal">
-
-              <div className="mantenimiento-modal-header">
-
-                <div>
-
-                  <h2>
-                    Crear plan preventivo
-                  </h2>
-
-                  <p>
-                    Define la frecuencia y las
-                    actividades del mantenimiento.
-                  </p>
-
-                </div>
-
-                <button
-                  type="button"
-                  className="mantenimiento-modal-cerrar"
-                  onClick={() =>
-                    setMostrarPlanFormulario(false)
-                  }
+                <form
+                  className="mantenimiento-form"
+                  onSubmit={programarMantenimiento}
                 >
-                  ×
-                </button>
 
-              </div>
+                  <div className="mantenimiento-form-grid">
 
 
-              <form
-                className="mantenimiento-form"
-                onSubmit={guardarPlanPreventivo}
-              >
-
-                <div className="mantenimiento-form-grid">
-
-
-                  {/* NOMBRE */}
-
-                  <div
-                    className="
-                      mantenimiento-campo
-                      mantenimiento-campo-completo
-                    "
-                  >
-
-                    <label>
-                      Nombre del plan *
-                    </label>
-
-                    <input
-                      type="text"
-                      placeholder="Ej. Cambio de aceite cada 10,000 km"
-                      value={planForm.nombre}
-                      onChange={(e) =>
-                        setPlanForm({
-                          ...planForm,
-                          nombre: e.target.value
-                        })
-                      }
-                      required
-                    />
-
-                  </div>
-
-
-                  {/* CRITERIO */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Criterio *
-                    </label>
-
-                    <select
-                      value={planForm.criterio}
-                      onChange={(e) =>
-                        setPlanForm({
-                          ...planForm,
-                          criterio:
-                            e.target.value
-                        })
-                      }
-                    >
-
-                      <option value="KILOMETRAJE">
-                        Kilometraje
-                      </option>
-
-                      <option value="FECHA">
-                        Fecha
-                      </option>
-
-                      <option value="MIXTO">
-                        Mixto
-                      </option>
-
-                    </select>
-
-                  </div>
-
-
-                  {/* ANTICIPACIÓN DÍAS */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Anticipación en días
-                    </label>
-
-                    <input
-                      type="number"
-                      min="0"
-                      value={
-                        planForm.anticipacionDias
-                      }
-                      onChange={(e) =>
-                        setPlanForm({
-                          ...planForm,
-                          anticipacionDias:
-                            e.target.value
-                        })
-                      }
-                    />
-
-                  </div>
-
-
-                  {/* INTERVALO DÍAS */}
-
-                  {(
-                    planForm.criterio ===
-                      'FECHA' ||
-                    planForm.criterio ===
-                      'MIXTO'
-                  ) && (
+                    {/* UNIDAD */}
 
                     <div className="mantenimiento-campo">
 
                       <label>
-                        Intervalo en días *
+                        Unidad *
                       </label>
 
-                      <input
-                        type="number"
-                        min="1"
-                        placeholder="Ej. 180"
-                        value={
-                          planForm.intervaloDias
-                        }
+                      <select
+                        value={form.unidadId}
                         onChange={(e) =>
-                          setPlanForm({
-                            ...planForm,
-                            intervaloDias:
+                          setForm({
+                            ...form,
+                            unidadId:
                               e.target.value
                           })
                         }
-                      />
-
-                    </div>
-
-                  )}
-
-
-                  {/* INTERVALO KM */}
-
-                  {(
-                    planForm.criterio ===
-                      'KILOMETRAJE' ||
-                    planForm.criterio ===
-                      'MIXTO'
-                  ) && (
-
-                    <div className="mantenimiento-campo">
-
-                      <label>
-                        Intervalo en kilómetros *
-                      </label>
-
-                      <input
-                        type="number"
-                        min="1"
-                        step="0.1"
-                        placeholder="Ej. 10000"
-                        value={
-                          planForm.intervaloKm
-                        }
-                        onChange={(e) =>
-                          setPlanForm({
-                            ...planForm,
-                            intervaloKm:
-                              e.target.value
-                          })
-                        }
-                      />
-
-                    </div>
-
-                  )}
-
-
-                  {/* ANTICIPACIÓN KM */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Anticipación en kilómetros
-                    </label>
-
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={
-                        planForm.anticipacionKm
-                      }
-                      onChange={(e) =>
-                        setPlanForm({
-                          ...planForm,
-                          anticipacionKm:
-                            e.target.value
-                        })
-                      }
-                    />
-
-                  </div>
-
-
-                  {/* DESCRIPCIÓN */}
-
-                  <div
-                    className="
-                      mantenimiento-campo
-                      mantenimiento-campo-completo
-                    "
-                  >
-
-                    <label>
-                      Descripción
-                    </label>
-
-                    <textarea
-                      rows={3}
-                      placeholder="Descripción general del plan..."
-                      value={
-                        planForm.descripcion
-                      }
-                      onChange={(e) =>
-                        setPlanForm({
-                          ...planForm,
-                          descripcion:
-                            e.target.value
-                        })
-                      }
-                    />
-
-                  </div>
-
-                </div>
-
-
-                {/* ACTIVIDADES */}
-
-                <div className="plan-actividades">
-
-                  <div className="plan-actividades-header">
-
-                    <div>
-
-                      <h3>
-                        Actividades
-                      </h3>
-
-                      <p>
-                        Define las tareas que se
-                        realizarán durante el mantenimiento.
-                      </p>
-
-                    </div>
-
-                    <button
-                      type="button"
-                      className="btn-agregar-actividad"
-                      onClick={agregarActividad}
-                    >
-                      + Agregar actividad
-                    </button>
-
-                  </div>
-
-
-                  {actividadesPlan.map(
-                    (actividad, index) => (
-
-                      <div
-                        key={index}
-                        className="plan-actividad-fila"
+                        required
                       >
 
-                        <div className="plan-actividad-numero">
-                          {index + 1}
-                        </div>
+                        <option value="">
+                          Seleccionar unidad
+                        </option>
 
-
-                        <input
-                          type="text"
-                          placeholder="Ej. Cambio de filtro de aceite"
-                          value={
-                            actividad.descripcion
-                          }
-                          onChange={(e) =>
-                            cambiarActividad(
-                              index,
-                              'descripcion',
-                              e.target.value
-                            )
-                          }
-                        />
-
-
-                        <label className="plan-actividad-check">
-
-                          <input
-                            type="checkbox"
-                            checked={
-                              actividad.obligatoria
-                            }
-                            onChange={(e) =>
-                              cambiarActividad(
-                                index,
-                                'obligatoria',
-                                e.target.checked
-                              )
-                            }
-                          />
-
-                          Obligatoria
-
-                        </label>
-
-
-                        <button
-                          type="button"
-                          className="btn-eliminar-actividad"
-                          onClick={() =>
-                            eliminarActividad(index)
-                          }
-                          disabled={
-                            actividadesPlan.length === 1
-                          }
-                        >
-                          ×
-                        </button>
-
-                      </div>
-
-                    )
-                  )}
-
-                </div>
-
-
-                {errorPlan && (
-
-                  <p className="mantenimiento-form-error">
-                    {errorPlan}
-                  </p>
-
-                )}
-
-
-                <div className="mantenimiento-form-acciones">
-
-                  <button
-                    type="button"
-                    className="btn-cancelar-mantenimiento"
-                    disabled={guardandoPlan}
-                    onClick={() =>
-                      setMostrarPlanFormulario(false)
-                    }
-                  >
-                    Cancelar
-                  </button>
-
-
-                  <button
-                    type="submit"
-                    className="btn-guardar-mantenimiento"
-                    disabled={guardandoPlan}
-                  >
-
-                    {guardandoPlan
-                      ? 'Creando...'
-                      : 'Crear plan preventivo'
-                    }
-
-                  </button>
-
-                </div>
-
-              </form>
-
-            </div>
-
-          </div>
-
-        )}
-
-        {mostrarAsignarPlan && 
-          tienePermiso('mantenimiento.planificar') && (
-
-          <div className="mantenimiento-modal-fondo">
-
-            <div className="mantenimiento-modal">
-
-              <div className="mantenimiento-modal-header">
-
-                <div>
-
-                  <h2>
-                    Asignar plan preventivo
-                  </h2>
-
-                  <p>
-                    Asigna un plan de mantenimiento
-                    a una unidad de la flota.
-                  </p>
-
-                </div>
-
-                <button
-                  type="button"
-                  className="mantenimiento-modal-cerrar"
-                  onClick={() =>
-                    setMostrarAsignarPlan(false)
-                  }
-                >
-                  ×
-                </button>
-
-              </div>
-
-
-              <form
-                className="mantenimiento-form"
-                onSubmit={guardarAsignacionPlan}
-              >
-
-                <div className="mantenimiento-form-grid">
-
-
-                  {/* PLAN */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Plan preventivo *
-                    </label>
-
-                    <select
-                      value={asignacionForm.planId}
-                      onChange={(e) =>
-                        setAsignacionForm({
-                          ...asignacionForm,
-                          planId:
-                            e.target.value
-                        })
-                      }
-                      required
-                    >
-
-                      <option value="">
-                        Seleccionar plan
-                      </option>
-
-                      {planes.map(
-                        plan => (
-
-                          <option
-                            key={plan.id}
-                            value={plan.id}
-                          >
-                            {plan.nombre}
-                          </option>
-
-                        )
-                      )}
-
-                    </select>
-
-                  </div>
-
-
-                  {/* UNIDAD */}
-
-                  <div className="mantenimiento-campo">
-
-                    <label>
-                      Unidad *
-                    </label>
-
-                    <select
-                      value={
-                        asignacionForm.unidadId
-                      }
-                      onChange={(e) => {
-
-                        const unidadId =
-                          e.target.value
-
-                        const unidad =
-                          unidades.find(
-                            u =>
-                              u.id ===
-                              Number(unidadId)
+                        {[...unidades]
+                          .sort(
+                            (a, b) =>
+                              Number(a.codigo) -
+                              Number(b.codigo)
                           )
-
-                        setAsignacionForm({
-                          ...asignacionForm,
-
-                          unidadId,
-
-                          kilometrajeBase:
-                            unidad
-                              ?.kilometrajeActual
-                              ?.toString() || ''
-                        })
-
-                      }}
-                      required
-                    >
-
-                      <option value="">
-                        Seleccionar unidad
-                      </option>
-
-                      {[...unidades]
-                        .sort(
-                          (a, b) =>
-                            Number(a.codigo) -
-                            Number(b.codigo)
-                        )
-                        .map(
-                          unidad => (
+                          .map((unidad) => (
 
                             <option
                               key={unidad.id}
                               value={unidad.id}
                             >
                               PAD {unidad.codigo}
+                              {unidad.placa
+                                ? ` - ${unidad.placa}`
+                                : ''}
+                            </option>
+
+                          ))}
+
+                      </select>
+
+                    </div>
+
+                    {/* RESPONSABLE */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Responsable *
+                      </label>
+
+                      <select
+                        value={form.responsableId}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            responsableId:
+                              e.target.value
+                          })
+                        }
+                        required
+                      >
+
+                        <option value="">
+                          Seleccionar responsable
+                        </option>
+
+                        {responsables.map(
+                          responsable => (
+
+                            <option
+                              key={responsable.id}
+                              value={responsable.id}
+                            >
+                              {responsable.nombres}{' '}
+                              {responsable.apellidos}
                               {' - '}
-                              {unidad.placa}
+                              {responsable.rol}
                             </option>
 
                           )
                         )}
 
-                    </select>
+                      </select>
+
+                    </div>
+
+                    {/* TIPO */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Tipo *
+                      </label>
+
+                      <select
+                        value={form.tipo}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            tipo: e.target.value
+                          })
+                        }
+                      >
+
+                        <option value="CORRECTIVO">
+                          Correctivo
+                        </option>
+
+                        <option value="PREVENTIVO">
+                          Preventivo
+                        </option>
+
+                      </select>
+
+                    </div>
+
+
+                    {/* FECHA VENCIMIENTO */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Fecha de vencimiento
+                      </label>
+
+                      <input
+                        type="date"
+                        value={
+                          form.fechaVencimiento
+                        }
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            fechaVencimiento:
+                              e.target.value
+                          })
+                        }
+                      />
+
+                    </div>
+
+
+                    {/* KM OBJETIVO */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Kilometraje objetivo
+                      </label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        placeholder="Ej. 360000"
+                        value={
+                          form.kilometrajeObjetivo
+                        }
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            kilometrajeObjetivo:
+                              e.target.value
+                          })
+                        }
+                      />
+
+                    </div>
+
+
+                    {/* INICIO */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Inicio programado
+                      </label>
+
+                      <input
+                        type="datetime-local"
+                        value={
+                          form.inicioProgramado
+                        }
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            inicioProgramado:
+                              e.target.value
+                          })
+                        }
+                      />
+
+                    </div>
+
+
+                    {/* FIN */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Fin programado
+                      </label>
+
+                      <input
+                        type="datetime-local"
+                        value={
+                          form.finProgramado
+                        }
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            finProgramado:
+                              e.target.value
+                          })
+                        }
+                      />
+
+                    </div>
+
+
+                    {/* DESCRIPCIÓN */}
+
+                    <div
+                      className="
+                      mantenimiento-campo
+                      mantenimiento-campo-completo
+                    "
+                    >
+
+                      <label>
+                        Descripción *
+                      </label>
+
+                      <textarea
+                        rows={4}
+                        placeholder="Describe el mantenimiento a realizar..."
+                        value={form.descripcion}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            descripcion:
+                              e.target.value
+                          })
+                        }
+                        required
+                      />
+
+                    </div>
 
                   </div>
 
 
-                  {/* FECHA BASE */}
+                  <p className="mantenimiento-form-ayuda">
+                    Debe indicar al menos una fecha de
+                    vencimiento o un kilometraje objetivo.
+                  </p>
 
-                  <div className="mantenimiento-campo">
 
-                    <label>
-                      Fecha base *
-                    </label>
+                  {errorFormulario && (
 
-                    <input
-                      type="date"
-                      value={
-                        asignacionForm.fechaBase
+                    <p className="mantenimiento-form-error">
+                      {errorFormulario}
+                    </p>
+
+                  )}
+
+
+                  <div className="mantenimiento-form-acciones">
+
+                    <button
+                      type="button"
+                      className="btn-cancelar-mantenimiento"
+                      disabled={guardando}
+                      onClick={() =>
+                        setMostrarFormulario(false)
                       }
-                      onChange={(e) =>
-                        setAsignacionForm({
-                          ...asignacionForm,
-                          fechaBase:
-                            e.target.value
-                        })
+                    >
+                      Cancelar
+                    </button>
+
+
+                    <button
+                      type="submit"
+                      className="btn-guardar-mantenimiento"
+                      disabled={guardando}
+                    >
+
+                      {guardando
+                        ? 'Programando...'
+                        : 'Programar mantenimiento'
                       }
-                      required
-                    />
+
+                    </button>
 
                   </div>
 
+                </form>
 
-                  {/* KM BASE */}
+              </div>
 
-                  <div className="mantenimiento-campo">
+            </div>
 
-                    <label>
-                      Kilometraje base *
-                    </label>
+          )}
 
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="Kilometraje actual"
-                      value={
-                        asignacionForm
-                          .kilometrajeBase
-                      }
-                      onChange={(e) =>
-                        setAsignacionForm({
-                          ...asignacionForm,
-                          kilometrajeBase:
-                            e.target.value
-                        })
-                      }
-                      required
-                    />
+        {mostrarPlanFormulario &&
+          tienePermiso('mantenimiento.planificar') && (
+
+            <div className="mantenimiento-modal-fondo">
+
+              <div className="mantenimiento-modal">
+
+                <div className="mantenimiento-modal-header">
+
+                  <div>
+
+                    <h2>
+                      Crear plan preventivo
+                    </h2>
+
+                    <p>
+                      Define la frecuencia y las
+                      actividades del mantenimiento.
+                    </p>
 
                   </div>
+
+                  <button
+                    type="button"
+                    className="mantenimiento-modal-cerrar"
+                    onClick={() =>
+                      setMostrarPlanFormulario(false)
+                    }
+                  >
+                    ×
+                  </button>
 
                 </div>
 
 
-                <p className="mantenimiento-form-ayuda">
-                  El kilometraje base se completa
-                  automáticamente con la última lectura
-                  disponible de la unidad.
-                </p>
+                <form
+                  className="mantenimiento-form"
+                  onSubmit={guardarPlanPreventivo}
+                >
+
+                  <div className="mantenimiento-form-grid">
 
 
-                {errorAsignacion && (
+                    {/* NOMBRE */}
 
-                  <p className="mantenimiento-form-error">
+                    <div
+                      className="
+                      mantenimiento-campo
+                      mantenimiento-campo-completo
+                    "
+                    >
 
-                    {errorAsignacion}
+                      <label>
+                        Nombre del plan *
+                      </label>
 
-                  </p>
+                      <input
+                        type="text"
+                        placeholder="Ej. Cambio de aceite cada 10,000 km"
+                        value={planForm.nombre}
+                        onChange={(e) =>
+                          setPlanForm({
+                            ...planForm,
+                            nombre: e.target.value
+                          })
+                        }
+                        required
+                      />
 
-                )}
+                    </div>
 
 
-                <div className="mantenimiento-form-acciones">
+                    {/* CRITERIO */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Criterio *
+                      </label>
+
+                      <select
+                        value={planForm.criterio}
+                        onChange={(e) =>
+                          setPlanForm({
+                            ...planForm,
+                            criterio:
+                              e.target.value
+                          })
+                        }
+                      >
+
+                        <option value="KILOMETRAJE">
+                          Kilometraje
+                        </option>
+
+                        <option value="FECHA">
+                          Fecha
+                        </option>
+
+                        <option value="MIXTO">
+                          Mixto
+                        </option>
+
+                      </select>
+
+                    </div>
+
+
+                    {/* ANTICIPACIÓN DÍAS */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Anticipación en días
+                      </label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        value={
+                          planForm.anticipacionDias
+                        }
+                        onChange={(e) =>
+                          setPlanForm({
+                            ...planForm,
+                            anticipacionDias:
+                              e.target.value
+                          })
+                        }
+                      />
+
+                    </div>
+
+
+                    {/* INTERVALO DÍAS */}
+
+                    {(
+                      planForm.criterio ===
+                      'FECHA' ||
+                      planForm.criterio ===
+                      'MIXTO'
+                    ) && (
+
+                        <div className="mantenimiento-campo">
+
+                          <label>
+                            Intervalo en días *
+                          </label>
+
+                          <input
+                            type="number"
+                            min="1"
+                            placeholder="Ej. 180"
+                            value={
+                              planForm.intervaloDias
+                            }
+                            onChange={(e) =>
+                              setPlanForm({
+                                ...planForm,
+                                intervaloDias:
+                                  e.target.value
+                              })
+                            }
+                          />
+
+                        </div>
+
+                      )}
+
+
+                    {/* INTERVALO KM */}
+
+                    {(
+                      planForm.criterio ===
+                      'KILOMETRAJE' ||
+                      planForm.criterio ===
+                      'MIXTO'
+                    ) && (
+
+                        <div className="mantenimiento-campo">
+
+                          <label>
+                            Intervalo en kilómetros *
+                          </label>
+
+                          <input
+                            type="number"
+                            min="1"
+                            step="0.1"
+                            placeholder="Ej. 10000"
+                            value={
+                              planForm.intervaloKm
+                            }
+                            onChange={(e) =>
+                              setPlanForm({
+                                ...planForm,
+                                intervaloKm:
+                                  e.target.value
+                              })
+                            }
+                          />
+
+                        </div>
+
+                      )}
+
+
+                    {/* ANTICIPACIÓN KM */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Anticipación en kilómetros
+                      </label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={
+                          planForm.anticipacionKm
+                        }
+                        onChange={(e) =>
+                          setPlanForm({
+                            ...planForm,
+                            anticipacionKm:
+                              e.target.value
+                          })
+                        }
+                      />
+
+                    </div>
+
+
+                    {/* DESCRIPCIÓN */}
+
+                    <div
+                      className="
+                      mantenimiento-campo
+                      mantenimiento-campo-completo
+                    "
+                    >
+
+                      <label>
+                        Descripción
+                      </label>
+
+                      <textarea
+                        rows={3}
+                        placeholder="Descripción general del plan..."
+                        value={
+                          planForm.descripcion
+                        }
+                        onChange={(e) =>
+                          setPlanForm({
+                            ...planForm,
+                            descripcion:
+                              e.target.value
+                          })
+                        }
+                      />
+
+                    </div>
+
+                  </div>
+
+
+                  {/* ACTIVIDADES */}
+
+                  <div className="plan-actividades">
+
+                    <div className="plan-actividades-header">
+
+                      <div>
+
+                        <h3>
+                          Actividades
+                        </h3>
+
+                        <p>
+                          Define las tareas que se
+                          realizarán durante el mantenimiento.
+                        </p>
+
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btn-agregar-actividad"
+                        onClick={agregarActividad}
+                      >
+                        + Agregar actividad
+                      </button>
+
+                    </div>
+
+
+                    {actividadesPlan.map(
+                      (actividad, index) => (
+
+                        <div
+                          key={index}
+                          className="plan-actividad-fila"
+                        >
+
+                          <div className="plan-actividad-numero">
+                            {index + 1}
+                          </div>
+
+
+                          <input
+                            type="text"
+                            placeholder="Ej. Cambio de filtro de aceite"
+                            value={
+                              actividad.descripcion
+                            }
+                            onChange={(e) =>
+                              cambiarActividad(
+                                index,
+                                'descripcion',
+                                e.target.value
+                              )
+                            }
+                          />
+
+
+                          <label className="plan-actividad-check">
+
+                            <input
+                              type="checkbox"
+                              checked={
+                                actividad.obligatoria
+                              }
+                              onChange={(e) =>
+                                cambiarActividad(
+                                  index,
+                                  'obligatoria',
+                                  e.target.checked
+                                )
+                              }
+                            />
+
+                            Obligatoria
+
+                          </label>
+
+
+                          <button
+                            type="button"
+                            className="btn-eliminar-actividad"
+                            onClick={() =>
+                              eliminarActividad(index)
+                            }
+                            disabled={
+                              actividadesPlan.length === 1
+                            }
+                          >
+                            ×
+                          </button>
+
+                        </div>
+
+                      )
+                    )}
+
+                  </div>
+
+
+                  {errorPlan && (
+
+                    <p className="mantenimiento-form-error">
+                      {errorPlan}
+                    </p>
+
+                  )}
+
+
+                  <div className="mantenimiento-form-acciones">
+
+                    <button
+                      type="button"
+                      className="btn-cancelar-mantenimiento"
+                      disabled={guardandoPlan}
+                      onClick={() =>
+                        setMostrarPlanFormulario(false)
+                      }
+                    >
+                      Cancelar
+                    </button>
+
+
+                    <button
+                      type="submit"
+                      className="btn-guardar-mantenimiento"
+                      disabled={guardandoPlan}
+                    >
+
+                      {guardandoPlan
+                        ? 'Creando...'
+                        : 'Crear plan preventivo'
+                      }
+
+                    </button>
+
+                  </div>
+
+                </form>
+
+              </div>
+
+            </div>
+
+          )}
+
+        {mostrarAsignarPlan &&
+          tienePermiso('mantenimiento.planificar') && (
+
+            <div className="mantenimiento-modal-fondo">
+
+              <div className="mantenimiento-modal">
+
+                <div className="mantenimiento-modal-header">
+
+                  <div>
+
+                    <h2>
+                      Asignar plan preventivo
+                    </h2>
+
+                    <p>
+                      Asigna un plan de mantenimiento
+                      a una unidad de la flota.
+                    </p>
+
+                  </div>
 
                   <button
                     type="button"
-                    className="btn-cancelar-mantenimiento"
-                    disabled={
-                      guardandoAsignacion
-                    }
+                    className="mantenimiento-modal-cerrar"
                     onClick={() =>
                       setMostrarAsignarPlan(false)
                     }
                   >
-                    Cancelar
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="btn-guardar-mantenimiento"
-                    disabled={
-                      guardandoAsignacion
-                    }
-                  >
-
-                    {guardandoAsignacion
-                      ? 'Asignando...'
-                      : 'Asignar plan'
-                    }
-
+                    ×
                   </button>
 
                 </div>
 
-              </form>
+
+                <form
+                  className="mantenimiento-form"
+                  onSubmit={guardarAsignacionPlan}
+                >
+
+                  <div className="mantenimiento-form-grid">
+
+
+                    {/* PLAN */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Plan preventivo *
+                      </label>
+
+                      <select
+                        value={asignacionForm.planId}
+                        onChange={(e) =>
+                          setAsignacionForm({
+                            ...asignacionForm,
+                            planId:
+                              e.target.value
+                          })
+                        }
+                        required
+                      >
+
+                        <option value="">
+                          Seleccionar plan
+                        </option>
+
+                        {planes.map(
+                          plan => (
+
+                            <option
+                              key={plan.id}
+                              value={plan.id}
+                            >
+                              {plan.nombre}
+                            </option>
+
+                          )
+                        )}
+
+                      </select>
+
+                    </div>
+
+
+                    {/* UNIDAD */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Unidad *
+                      </label>
+
+                      <select
+                        value={
+                          asignacionForm.unidadId
+                        }
+                        onChange={(e) => {
+
+                          const unidadId =
+                            e.target.value
+
+                          const unidad =
+                            unidades.find(
+                              u =>
+                                u.id ===
+                                Number(unidadId)
+                            )
+
+                          setAsignacionForm({
+                            ...asignacionForm,
+
+                            unidadId,
+
+                            kilometrajeBase:
+                              unidad
+                                ?.kilometrajeActual
+                                ?.toString() || ''
+                          })
+
+                        }}
+                        required
+                      >
+
+                        <option value="">
+                          Seleccionar unidad
+                        </option>
+
+                        {[...unidades]
+                          .sort(
+                            (a, b) =>
+                              Number(a.codigo) -
+                              Number(b.codigo)
+                          )
+                          .map(
+                            unidad => (
+
+                              <option
+                                key={unidad.id}
+                                value={unidad.id}
+                              >
+                                PAD {unidad.codigo}
+                                {' - '}
+                                {unidad.placa}
+                              </option>
+
+                            )
+                          )}
+
+                      </select>
+
+                    </div>
+
+
+                    {/* FECHA BASE */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Fecha base *
+                      </label>
+
+                      <input
+                        type="date"
+                        value={
+                          asignacionForm.fechaBase
+                        }
+                        onChange={(e) =>
+                          setAsignacionForm({
+                            ...asignacionForm,
+                            fechaBase:
+                              e.target.value
+                          })
+                        }
+                        required
+                      />
+
+                    </div>
+
+
+                    {/* KM BASE */}
+
+                    <div className="mantenimiento-campo">
+
+                      <label>
+                        Kilometraje base *
+                      </label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        placeholder="Kilometraje actual"
+                        value={
+                          asignacionForm
+                            .kilometrajeBase
+                        }
+                        onChange={(e) =>
+                          setAsignacionForm({
+                            ...asignacionForm,
+                            kilometrajeBase:
+                              e.target.value
+                          })
+                        }
+                        required
+                      />
+
+                    </div>
+
+                  </div>
+
+
+                  <p className="mantenimiento-form-ayuda">
+                    El kilometraje base se completa
+                    automáticamente con la última lectura
+                    disponible de la unidad.
+                  </p>
+
+
+                  {errorAsignacion && (
+
+                    <p className="mantenimiento-form-error">
+
+                      {errorAsignacion}
+
+                    </p>
+
+                  )}
+
+
+                  <div className="mantenimiento-form-acciones">
+
+                    <button
+                      type="button"
+                      className="btn-cancelar-mantenimiento"
+                      disabled={
+                        guardandoAsignacion
+                      }
+                      onClick={() =>
+                        setMostrarAsignarPlan(false)
+                      }
+                    >
+                      Cancelar
+                    </button>
+
+                    <button
+                      type="submit"
+                      className="btn-guardar-mantenimiento"
+                      disabled={
+                        guardandoAsignacion
+                      }
+                    >
+
+                      {guardandoAsignacion
+                        ? 'Asignando...'
+                        : 'Asignar plan'
+                      }
+
+                    </button>
+
+                  </div>
+
+                </form>
+
+              </div>
 
             </div>
 
-          </div>
-
-        )}
+          )}
       </div>
 
     </div>

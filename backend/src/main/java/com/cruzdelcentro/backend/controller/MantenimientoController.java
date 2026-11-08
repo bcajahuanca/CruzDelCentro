@@ -17,9 +17,10 @@ import com.cruzdelcentro.backend.dto.MantenimientoCancelarRequest;
 import com.cruzdelcentro.backend.dto.MantenimientoCreateRequest;
 import com.cruzdelcentro.backend.dto.MantenimientoReprogramarRequest;
 import com.cruzdelcentro.backend.dto.MantenimientoResponse;
+import com.cruzdelcentro.backend.dto.ResponsableMantenimientoResponse;
 import com.cruzdelcentro.backend.service.MantenimientoService;
 
-@RestController 
+@RestController
 @RequestMapping("/api/mantenimientos")
 public class MantenimientoController {
 
@@ -39,65 +40,65 @@ public class MantenimientoController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public MantenimientoResponse crear(
-        @RequestBody MantenimientoCreateRequest request
-    ) {
+            @RequestBody MantenimientoCreateRequest request) {
 
         return mantenimientoService
-            .crearMantenimiento(request);
+                .crearMantenimiento(request);
     }
 
     @PreAuthorize("hasAuthority('mantenimiento.leer')")
     @GetMapping("/{id}")
     public MantenimientoResponse obtenerPorId(
-        @PathVariable Long id
-    ) {
+            @PathVariable Long id) {
         return mantenimientoService
-            .obtenerMantenimientoPorId(id);
+                .obtenerMantenimientoPorId(id);
     }
 
     @PreAuthorize("hasAuthority('mantenimiento.planificar')")
     @PutMapping("/{id}/reprogramar")
     public MantenimientoResponse reprogramar(
-        @PathVariable Long id,
-        @RequestBody MantenimientoReprogramarRequest request
-    ) {
+            @PathVariable Long id,
+            @RequestBody MantenimientoReprogramarRequest request) {
 
         return mantenimientoService
-            .reprogramarMantenimiento(
-                id,
-                request
-            );
+                .reprogramarMantenimiento(
+                        id,
+                        request);
     }
 
     @PreAuthorize("hasAuthority('mantenimiento.planificar')")
     @PutMapping("/{id}/cancelar")
     public MantenimientoResponse cancelar(
-        @PathVariable Long id,
-        @RequestBody MantenimientoCancelarRequest request
-    ) {
+            @PathVariable Long id,
+            @RequestBody MantenimientoCancelarRequest request) {
 
         return mantenimientoService
-            .cancelarMantenimiento(
-                id,
-                request
-            );
+                .cancelarMantenimiento(
+                        id,
+                        request);
     }
-    
+
     @PreAuthorize("hasAuthority('mantenimiento.planificar')")
     @PutMapping("/{id}/iniciar")
     public MantenimientoResponse iniciar(
-        @PathVariable Long id
-    ) {
+            @PathVariable Long id) {
         return mantenimientoService
-            .iniciarMantenimiento(id);
+                .iniciarMantenimiento(id);
     }
 
     @PreAuthorize("hasAuthority('mantenimiento.planificar')")
     @PutMapping("/{id}/completar")
     public MantenimientoResponse completar(
-        @PathVariable Long id
-    ) {
+            @PathVariable Long id) {
         return mantenimientoService
-            .completarMantenimiento(id);
+                .completarMantenimiento(id);
+    }
+
+    @PreAuthorize("hasAuthority('mantenimiento.planificar')")
+    @GetMapping("/responsables")
+    public List<ResponsableMantenimientoResponse> listarResponsables() {
+
+        return mantenimientoService
+                .listarResponsables();
     }
 }

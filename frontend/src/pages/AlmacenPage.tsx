@@ -8,12 +8,17 @@ import type {
   MovimientoRepuesto,
 } from '../types/Almacen'
 
+import { useAuth } from '../context/AuthContext'
+
 import {
   listarExistencias,
   listarMovimientos,
   registrarEntrada,
   registrarAjuste,
 } from '../services/almacenService'
+
+import TablaMovimientosAlmacen from '../components/TablaMovimientosAlmacen'
+
 
 import '../styles/almacen.css'
 
@@ -62,7 +67,7 @@ function AlmacenPage() {
       'REPUESTOS'
     )
 
-  const [, setMovimientos] =
+  const [movimientos, setMovimientos] =
     useState<MovimientoRepuesto[]>([])
 
   const [tipoMovimiento, setTipoMovimiento] =
@@ -113,6 +118,11 @@ function AlmacenPage() {
       cantidad: '',
       motivo: ''
     })
+
+  const { tienePermiso } = useAuth()
+
+  const puedeEditarInventario =
+    tienePermiso('inventario.editar')
 
   useEffect(() => {
 
@@ -257,6 +267,17 @@ function AlmacenPage() {
   }
 
   const guardarEntrada = async () => {
+
+    if (!puedeEditarInventario) {
+      setMensajeEntrada(
+        'No tienes permiso para registrar entradas de inventario.'
+      )
+      return
+    }
+
+    if (guardandoEntrada) {
+      return
+    }
 
     try {
 
@@ -446,31 +467,33 @@ function AlmacenPage() {
           </p>
         </div>
 
-        <div className="almacen-header-acciones">
+        {puedeEditarInventario && (
+          <div className="almacen-header-acciones">
 
-          <button
-            type="button"
-            className="almacen-btn-secundario"
-            onClick={() => {
-              setMensajeAjuste('')
-              setModalAjuste(true)
-            }}
-          >
-            Ajustar stock
-          </button>
+            <button
+              type="button"
+              className="almacen-btn-secundario"
+              onClick={() => {
+                setMensajeAjuste('')
+                setModalAjuste(true)
+              }}
+            >
+              Ajustar stock
+            </button>
 
-          <button
-            type="button"
-            className="almacen-btn-principal"
-            onClick={() => {
-              setMensajeEntrada('')
-              setModalEntrada(true)
-            }}
-          >
-            + Registrar entrada
-          </button>
+            <button
+              type="button"
+              className="almacen-btn-principal"
+              onClick={() => {
+                setMensajeEntrada('')
+                setModalEntrada(true)
+              }}
+            >
+              + Registrar entrada
+            </button>
 
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="almacen-tabs">
@@ -721,8 +744,17 @@ function AlmacenPage() {
         </>
       )}
 
+      {tab === 'MOVIMIENTOS' && !cargando && !error && (
+        <TablaMovimientosAlmacen
+          movimientos={movimientos}
+          totalRegistros={totalRegistros}
+        />
+      )}
+
+
 
       {!cargando &&
+        !error &&
         totalPaginas > 1 && (
 
           <div className="almacen-paginacion">
@@ -789,7 +821,7 @@ function AlmacenPage() {
         </p>
       )}
 
-      {modalEntrada && (
+      {modalEntrada && puedeEditarInventario && (
 
         <div
           className="almacen-modal-overlay"
@@ -1067,7 +1099,7 @@ function AlmacenPage() {
 
       )}
 
-      {modalAjuste && (
+      {modalAjuste && puedeEditarInventario && (
 
         <div
           className="almacen-modal-overlay"

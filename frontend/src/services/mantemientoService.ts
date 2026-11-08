@@ -1,6 +1,7 @@
 import type {
   Mantenimiento,
-  MantenimientoCreateRequest
+  MantenimientoCreateRequest,
+  ResponsableMantenimiento
 } from '../types/Mantenimiento'
 
 const API_URL =
@@ -101,7 +102,7 @@ export const obtenerMantenimiento =
     return response.json()
   }
 
-  export interface ReprogramarMantenimientoRequest {
+export interface ReprogramarMantenimientoRequest {
   fechaVencimiento: string | null
   kilometrajeObjetivo: number | null
   motivo: string
@@ -256,3 +257,28 @@ export const completarMantenimiento =
 
     return response.json()
   }
+
+export async function listarResponsablesMantenimiento():
+  Promise<ResponsableMantenimiento[]> {
+
+  const token =
+    localStorage.getItem('token')
+
+  const response = await fetch(
+    `${API_URL}/responsables`,
+    {
+      headers: {
+        Authorization:
+          `Bearer ${token}`
+      }
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      'No se pudieron cargar los responsables'
+    )
+  }
+
+  return response.json()
+}

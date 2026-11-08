@@ -120,76 +120,142 @@ function UnidadesPage() {
   }, [unidades, busqueda, estadoFiltro])
 
   const descargarUnidadesPDF = () => {
-    const unidadesFiltradas =
-      estadoFiltro === "TODOS"
-        ? unidades
-        : unidades.filter(
-          (unidad) => unidad.estado === estadoFiltro
-        )
 
-    if (unidadesFiltradas.length === 0) {
-      alert("No hay unidades para descargar")
+    if (cargando || error) {
+
+      alert(
+        'No se puede exportar mientras las unidades estén cargando o exista un error.'
+      )
+
       return
     }
 
-    const doc = new jsPDF({
-      orientation: "landscape"
-    })
 
-    doc.setFontSize(16)
-    doc.text("Reporte de Unidades - Cruz del Centro", 14, 15)
+    // Utilizar exactamente la misma colección
+    // que se muestra actualmente en la tabla.
+    if (unidadesFiltradas.length === 0) {
 
-    doc.setFontSize(10)
-    doc.text(
-      `Estado: ${estadoFiltro === "TODOS"
-        ? "Todos los estados"
-        : estadoFiltro.replaceAll("_", " ")
-      }`,
-      14,
-      22
-    )
+      alert(
+        'No hay unidades que coincidan con los filtros seleccionados.'
+      )
 
-    const filas = unidadesFiltradas.map((unidad) => [
-      unidad.codigo,
-      unidad.placa,
-      unidad.marca,
-      unidad.modelo,
-      unidad.tipoVehiculo,
-      unidad.anioFabricacion ?? "",
-      unidad.estado.replaceAll("_", " "),
-    ])
+      return
+    }
 
-    autoTable(doc, {
-      startY: 28,
-      head: [[
-        "Código",
-        "Placa",
-        "Marca",
-        "Modelo",
-        "Tipo",
-        "Año",
-        "Estado",
-      ]],
-      body: filas,
-      styles: {
-        fontSize: 8
-      },
-      headStyles: {
-        fontStyle: "bold"
-      },
-      columnStyles: {
-        7: {
-          cellWidth: 55
+
+    try {
+
+      const doc = new jsPDF({
+        orientation: 'landscape'
+      })
+
+
+      doc.setFontSize(16)
+
+      doc.text(
+        'Reporte de Unidades - Cruz del Centro',
+        14,
+        15
+      )
+
+
+      const estadoTexto =
+        estadoFiltro === 'TODOS'
+          ? 'Todos los estados'
+          : estadoFiltro.replaceAll(
+            '_',
+            ' '
+          )
+
+
+      doc.setFontSize(10)
+
+      doc.text(
+        `Estado: ${estadoTexto}`,
+        14,
+        22
+      )
+
+
+      doc.text(
+        `Total de unidades exportadas: ${unidadesFiltradas.length}`,
+        14,
+        28
+      )
+
+
+      const filas =
+        unidadesFiltradas.map(
+          unidad => [
+            unidad.codigo,
+            unidad.placa,
+            unidad.marca,
+            unidad.modelo,
+            unidad.tipoVehiculo,
+            unidad.anioFabricacion ?? '',
+            unidad.estado.replaceAll(
+              '_',
+              ' '
+            )
+          ]
+        )
+
+
+      autoTable(doc, {
+
+        startY: 34,
+
+        head: [[
+          'Código',
+          'Placa',
+          'Marca',
+          'Modelo',
+          'Tipo',
+          'Año',
+          'Estado'
+        ]],
+
+        body: filas,
+
+        styles: {
+          fontSize: 8
+        },
+
+        headStyles: {
+          fontStyle: 'bold'
         }
-      }
-    })
 
-    const nombreArchivo =
-      estadoFiltro === "TODOS"
-        ? "unidades_todas.pdf"
-        : `unidades_${estadoFiltro.toLowerCase()}.pdf`
+      })
 
-    doc.save(nombreArchivo)
+
+      const nombreArchivo =
+
+        busqueda !== ''
+
+          ? `unidades_filtradas_${estadoFiltro.toLowerCase()}.pdf`
+
+          : estadoFiltro === 'TODOS'
+
+            ? 'unidades_todas.pdf'
+
+            : `unidades_${estadoFiltro.toLowerCase()}.pdf`
+
+
+      doc.save(
+        nombreArchivo
+      )
+
+    } catch (errorExportacion) {
+
+      console.error(
+        'Error al exportar las unidades:',
+        errorExportacion
+      )
+
+      alert(
+        'No se pudo generar el PDF de unidades. Revisa el error antes de volver a intentar.'
+      )
+    }
   }
 
   const verDetalle = async (id: number) => {
@@ -1255,24 +1321,24 @@ function UnidadesPage() {
               <div className="form-grid">
 
                 <label className="campo-formulario">
-                <span>Código PAD *</span>
+                  <span>Código PAD *</span>
 
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="Ej. 280"
-                  value={formNuevaUnidad.codigo}
-                  onChange={e => {
-                    const valor =
-                      e.target.value.replace(/\D/g, '')
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Ej. 280"
+                    value={formNuevaUnidad.codigo}
+                    onChange={e => {
+                      const valor =
+                        e.target.value.replace(/\D/g, '')
 
-                    setFormNuevaUnidad({
-                      ...formNuevaUnidad,
-                      codigo: valor
-                    })
-                  }}
-                />
-              </label>
+                      setFormNuevaUnidad({
+                        ...formNuevaUnidad,
+                        codigo: valor
+                      })
+                    }}
+                  />
+                </label>
 
                 <label className="campo-formulario">
                   <span>Placa *</span>

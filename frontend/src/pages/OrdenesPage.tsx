@@ -116,49 +116,158 @@ function OrdenesTrabajoPage() {
     tienePermiso
   } = useAuth()
 
+  const puedeCrearOrden =
+    tienePermiso('orden.crear')
+
+  const [cargandoCatalogos, setCargandoCatalogos] =
+    useState(false)
+
+  const [errorCatalogos, setErrorCatalogos] =
+    useState('')
+
+  const catalogosListos =
+    !cargandoCatalogos &&
+    errorCatalogos === '' &&
+    unidades.length > 0 &&
+    responsables.length > 0
+
   useEffect(() => {
 
-    const cargarDatos = async () => {
+    let vigente = true
+
+    const cargarOrdenes = async () => {
+
+      setCargando(true)
+      setError('')
 
       try {
 
-        setCargando(true)
-        setError('')
+        const data =
+          await listarOrdenesTrabajo()
 
-        const [
-          ordenesData,
-          unidadesData,
-          responsablesData
-        ] = await Promise.all([
-          listarOrdenesTrabajo(),
-          listarUnidades(),
-          listarResponsablesDisponibles(),
-        ])
-
-        setOrdenes(ordenesData)
-        setUnidades(unidadesData)
-        setResponsables(responsablesData)
+        if (vigente) {
+          setOrdenes(data)
+        }
 
       } catch (error) {
 
-        console.error(error)
+        if (vigente) {
 
-        setError(
-          'No se pudieron cargar las órdenes de trabajo'
-        )
+          setError(
+            error instanceof Error
+              ? error.message
+              : 'No se pudieron cargar las órdenes de trabajo'
+          )
+
+        }
 
       } finally {
 
-        setCargando(false)
+        if (vigente) {
+          setCargando(false)
+        }
 
       }
-
     }
 
-    cargarDatos()
+    void cargarOrdenes()
+
+    return () => {
+      vigente = false
+    }
 
   }, [])
 
+  useEffect(() => {
+
+    if (
+      !mostrarFormulario ||
+      !puedeCrearOrden
+    ) {
+      return
+    }
+
+    let vigente = true
+
+    const cargarCatalogos =
+      async () => {
+
+        setCargandoCatalogos(true)
+        setErrorCatalogos('')
+        setUnidades([])
+        setResponsables([])
+
+        try {
+
+          const [
+            unidadesData,
+            responsablesData
+          ] = await Promise.all([
+            listarUnidades(),
+            listarResponsablesDisponibles()
+          ])
+
+          if (!vigente) {
+            return
+          }
+
+          setUnidades(
+            unidadesData
+          )
+
+          setResponsables(
+            responsablesData
+          )
+
+          if (
+            unidadesData.length === 0
+          ) {
+
+            setErrorCatalogos(
+              'No hay unidades disponibles para crear la orden.'
+            )
+
+          } else if (
+            responsablesData.length === 0
+          ) {
+
+            setErrorCatalogos(
+              'No hay responsables disponibles para crear la orden.'
+            )
+
+          }
+
+        } catch (error) {
+
+          if (vigente) {
+
+            setErrorCatalogos(
+              error instanceof Error
+                ? error.message
+                : 'No se pudieron cargar los datos del formulario'
+            )
+
+          }
+
+        } finally {
+
+          if (vigente) {
+            setCargandoCatalogos(false)
+          }
+
+        }
+      }
+
+    void cargarCatalogos()
+
+    return () => {
+      vigente = false
+    }
+
+  }, [
+    mostrarFormulario,
+    puedeCrearOrden
+  ])
 
   const ordenesFiltradas =
     useMemo(() => {
@@ -320,6 +429,22 @@ function OrdenesTrabajoPage() {
 
     setErrorFormulario('')
 
+    if (
+      !puedeCrearOrden ||
+      guardando
+    ) {
+      return
+    }
+
+    if (!catalogosListos) {
+
+      setErrorFormulario(
+        errorCatalogos ||
+        'Espera a que termine la carga de unidades y responsables.'
+      )
+
+      return
+    }
 
     if (!form.unidadId) {
 
@@ -451,10 +576,13 @@ function OrdenesTrabajoPage() {
               onClick={() => {
 
                 setErrorFormulario('')
+                setErrorCatalogos('')
 
-                setMostrarFormulario(
-                  true
-                )
+                setUnidades([])
+                setResponsables([])
+
+                setCargandoCatalogos(true)
+                setMostrarFormulario(true)
 
               }}
             >
@@ -1056,6 +1184,27 @@ function OrdenesTrabajoPage() {
 
                   </div>
 
+                  {cargandoCatalogos && (
+
+                    <p
+                      className="orden-form-error"
+                      role="status"
+                    >
+                      Cargando unidades y responsables...
+                    </p>
+
+                  )}
+
+                  {errorCatalogos && (
+
+                    <p
+                      className="orden-form-error"
+                      role="alert"
+                    >
+                      {errorCatalogos}
+                    </p>
+
+                  )}
 
                   {errorFormulario && (
 
@@ -1083,7 +1232,10 @@ function OrdenesTrabajoPage() {
                     <button
                       type="submit"
                       className="btn-guardar-orden"
-                      disabled={guardando}
+                      disabled={
+                        guardando ||
+                        !catalogosListos
+                      }
                     >
                       {guardando
                         ? 'Creando...'

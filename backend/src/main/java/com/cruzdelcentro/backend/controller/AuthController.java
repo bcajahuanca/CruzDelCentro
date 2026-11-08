@@ -109,9 +109,6 @@ public class AuthController {
                 password,
                 usuario.getPasswordHash()
         )) {
-        System.out.println(
-                passwordEncoder.encode("123456")
-        );
             return ResponseEntity.status(401)
                     .body(Map.of(
                             "mensaje",

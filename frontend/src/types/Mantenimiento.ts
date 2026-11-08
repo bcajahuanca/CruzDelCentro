@@ -28,3 +28,11 @@ export interface MantenimientoCreateRequest {
   planUnidadId: number | null
   ciclo: number | null
 }
+
+export interface ResponsableMantenimiento {
+  id: number
+  nombres: string
+  apellidos: string
+  correo: string
+  rol: string
+}

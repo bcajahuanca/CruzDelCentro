@@ -97,10 +97,6 @@ function LoginPage() {
 
         </form>
 
-        <button className="forgot-password">
-          ¿Olvidaste tu contraseña?
-        </button>
-
       </div>
     </div>
   )

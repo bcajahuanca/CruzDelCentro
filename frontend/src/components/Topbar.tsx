@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 interface TopbarProps {
   abrirSidebar: () => void
@@ -9,17 +10,21 @@ function Topbar({
 }: TopbarProps) {
 
   const navigate = useNavigate()
+  const { logout } = useAuth()
 
   const usuario = localStorage.getItem('usuario')
   const rol = localStorage.getItem('rol')
 
   const cerrarSesion = () => {
 
-    localStorage.removeItem('token')
-    localStorage.removeItem('usuario')
-    localStorage.removeItem('rol')
+    logout()
 
-    navigate('/login')
+    navigate(
+      '/login',
+      {
+        replace: true
+      }
+    )
   }
 
   return (
@@ -46,6 +51,7 @@ function Topbar({
       </div>
 
       <button
+        type="button"
         className="logout-button"
         onClick={cerrarSesion}
       >

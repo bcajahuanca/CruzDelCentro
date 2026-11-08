@@ -806,30 +806,24 @@ export default function UsuariosPage() {
 
               </div>
 
+              {modoEdicion && usuarioEditando && (
+                <div className="usuarios-correo-preview">
 
-              {modoEdicion &&
-                usuarioEditando && (
+                  <span>
+                    Usuario de acceso actual
+                  </span>
 
-                  <div className="usuarios-correo-preview">
+                  <strong>
+                    {usuarioEditando.correo}
+                  </strong>
 
-                    <span>
-                      Usuario actual
-                    </span>
+                  <small>
+                    Este identificador de acceso se conservará al editar
+                    los nombres, apellidos, teléfono o contraseña.
+                  </small>
 
-                    <strong>
-                      {usuarioEditando.correo}
-                    </strong>
-
-                    <small>
-                      El usuario se actualizará
-                      automáticamente si cambias
-                      nombres o apellidos.
-                    </small>
-
-                  </div>
-
-                )}
-
+                </div>
+              )}
 
               <div className="usuarios-campo">
 

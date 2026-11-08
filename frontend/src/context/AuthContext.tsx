@@ -130,16 +130,14 @@ export function AuthProvider({
     })
   }
 
-
   const logout = () => {
 
-    localStorage.removeItem(
-      'token'
-    )
+    localStorage.removeItem('token')
+    localStorage.removeItem('usuario')
+    localStorage.removeItem('rol')
 
     setUsuario(null)
   }
-
 
   const tieneRol = (
     rol: string
