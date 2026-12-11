@@ -38,7 +38,7 @@ public class SecurityConfig {
                                 .securityMatcher(
                                                 "/api/auth/**",
                                                 "/api/test",
-                                                "actuator/health"
+                                                "/actuator/health"
                                 )
 
                                 .csrf(csrf -> csrf.disable())
