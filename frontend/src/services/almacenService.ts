@@ -2,7 +2,9 @@ import type {
   AlmacenExistenciasPaginado,
   MovimientosPaginado,
   EntradaRepuestoRequest,
-  AjusteRepuestoRequest
+  AjusteRepuestoRequest,
+  RepuestoCreateRequest,
+  CategoriaRepuesto
 } from '../types/Almacen'
 
 const API_URL =
@@ -173,4 +175,64 @@ export const registrarAjuste = async (
       mensaje || 'Error al realizar el ajuste'
     )
   }
+}
+
+export async function listarCategoriasRepuesto(
+  signal?: AbortSignal
+): Promise<CategoriaRepuesto[]> {
+
+  const token = localStorage.getItem('token')
+
+  const response = await fetch(
+    `${API_URL}/categorias-repuesto`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      signal,
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      'No se pudieron cargar las categorías'
+    )
+  }
+
+  return response.json()
+}
+
+export async function crearRepuesto(
+  request: RepuestoCreateRequest
+) {
+
+  const token = localStorage.getItem('token')
+
+  const response = await fetch(
+    `${API_URL}/repuestos`,
+    {
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+
+      body: JSON.stringify(request),
+    }
+  )
+
+  if (!response.ok) {
+
+    const data = await response
+      .json()
+      .catch(() => null)
+
+    throw new Error(
+      data?.mensaje ??
+      'No se pudo crear el repuesto'
+    )
+  }
+
+  return response.json()
 }

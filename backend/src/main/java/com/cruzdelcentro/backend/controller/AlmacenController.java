@@ -2,10 +2,13 @@ package com.cruzdelcentro.backend.controller;
 
 import com.cruzdelcentro.backend.dto.AjusteRepuestoRequest;
 import com.cruzdelcentro.backend.dto.AlmacenExistenciasPaginadoResponse;
+import com.cruzdelcentro.backend.dto.CategoriaRepuestoResponse;
 import com.cruzdelcentro.backend.dto.EntradaRepuestoRequest;
+import com.cruzdelcentro.backend.dto.RepuestoCreateRequest;
 import com.cruzdelcentro.backend.service.AlmacenService;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -139,5 +142,27 @@ public class AlmacenController {
                 almacenService.registrarAjuste(
                                 request,
                                 authentication.getName());
+        }
+
+        @PostMapping("/repuestos")
+        @PreAuthorize("hasAuthority('inventario.editar')")
+        public ResponseEntity<Map<String, Object>> crearRepuesto(
+                        @RequestBody RepuestoCreateRequest request,
+                        Authentication authentication) {
+
+                Long id = almacenService.crearRepuesto(
+                                request,
+                                authentication.getName());
+
+                return ResponseEntity.status(HttpStatus.CREATED)
+                                .body(Map.of(
+                                                "id", id,
+                                                "mensaje", "Repuesto creado correctamente"));
+        }
+
+        @GetMapping("/categorias-repuesto")
+        @PreAuthorize("hasAuthority('inventario.leer')")
+        public List<CategoriaRepuestoResponse> listarCategoriasRepuesto() {
+                return almacenService.listarCategoriasRepuesto();
         }
 }

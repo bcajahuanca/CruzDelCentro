@@ -6,6 +6,7 @@ import {
 import type {
   AlmacenExistencia,
   MovimientoRepuesto,
+  CategoriaRepuesto
 } from '../types/Almacen'
 
 import { useAuth } from '../context/AuthContext'
@@ -15,6 +16,8 @@ import {
   listarMovimientos,
   registrarEntrada,
   registrarAjuste,
+  listarCategoriasRepuesto,
+  crearRepuesto
 } from '../services/almacenService'
 
 import TablaMovimientosAlmacen from '../components/TablaMovimientosAlmacen'
@@ -117,6 +120,36 @@ function AlmacenPage() {
       tipo: 'AJUSTE_POSITIVO',
       cantidad: '',
       motivo: ''
+    })
+
+  const [modalNuevoRepuesto, setModalNuevoRepuesto] =
+    useState(false)
+
+  const [categorias, setCategorias] =
+    useState<CategoriaRepuesto[]>([])
+
+  const [
+    guardandoRepuesto,
+    setGuardandoRepuesto
+  ] = useState(false)
+
+  const [
+    mensajeRepuesto,
+    setMensajeRepuesto
+  ] = useState('')
+
+  const [
+    cargandoCategorias,
+    setCargandoCategorias
+  ] = useState(false)
+
+  const [formRepuesto, setFormRepuesto] =
+    useState({
+      codigo: '',
+      nombre: '',
+      categoriaId: '',
+      unidadMedida: 'UNIDAD',
+      stockMinimo: '0',
     })
 
   const { tienePermiso } = useAuth()
@@ -451,6 +484,151 @@ function AlmacenPage() {
     }
   }
 
+  const abrirNuevoRepuesto = async () => {
+
+    if (!puedeEditarInventario) {
+      return
+    }
+
+    try {
+
+      setMensajeRepuesto('')
+      setCargandoCategorias(true)
+
+      const data =
+        await listarCategoriasRepuesto()
+
+      setCategorias(data)
+
+      setFormRepuesto({
+        codigo: '',
+        nombre: '',
+        categoriaId: '',
+        unidadMedida: 'UNIDAD',
+        stockMinimo: '0',
+      })
+
+      setModalNuevoRepuesto(true)
+
+    } catch (error) {
+
+      console.error(error)
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'No se pudieron cargar las categorías'
+      )
+
+    } finally {
+
+      setCargandoCategorias(false)
+    }
+  }
+
+  const guardarNuevoRepuesto = async () => {
+
+    if (!puedeEditarInventario) {
+      setMensajeRepuesto(
+        'No tienes permiso para crear repuestos.'
+      )
+      return
+    }
+
+    if (guardandoRepuesto) {
+      return
+    }
+
+    try {
+
+      setMensajeRepuesto('')
+
+      if (!formRepuesto.codigo.trim()) {
+        setMensajeRepuesto(
+          'El código es obligatorio'
+        )
+        return
+      }
+
+      if (!formRepuesto.nombre.trim()) {
+        setMensajeRepuesto(
+          'El nombre es obligatorio'
+        )
+        return
+      }
+
+      if (!formRepuesto.categoriaId) {
+        setMensajeRepuesto(
+          'Selecciona una categoría'
+        )
+        return
+      }
+
+      if (!formRepuesto.unidadMedida) {
+        setMensajeRepuesto(
+          'Selecciona una unidad de medida'
+        )
+        return
+      }
+
+      if (
+        formRepuesto.stockMinimo === '' ||
+        Number(formRepuesto.stockMinimo) < 0
+      ) {
+        setMensajeRepuesto(
+          'El stock mínimo no puede ser negativo'
+        )
+        return
+      }
+
+      setGuardandoRepuesto(true)
+
+      await crearRepuesto({
+        codigo:
+          formRepuesto.codigo.trim(),
+
+        nombre:
+          formRepuesto.nombre.trim(),
+
+        categoriaId:
+          Number(formRepuesto.categoriaId),
+
+        unidadMedida:
+          formRepuesto.unidadMedida,
+
+        stockMinimo:
+          Number(formRepuesto.stockMinimo),
+      })
+
+      setModalNuevoRepuesto(false)
+
+      setFormRepuesto({
+        codigo: '',
+        nombre: '',
+        categoriaId: '',
+        unidadMedida: 'UNIDAD',
+        stockMinimo: '0',
+      })
+
+      // Recarga el listado
+      setRecarga(r => r + 1)
+
+    } catch (error) {
+
+      console.error(error)
+
+      setMensajeRepuesto(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo crear el repuesto'
+      )
+
+    } finally {
+
+      setGuardandoRepuesto(false)
+    }
+  }
+
   return (
 
     <div className="page-container">
@@ -469,6 +647,17 @@ function AlmacenPage() {
 
         {puedeEditarInventario && (
           <div className="almacen-header-acciones">
+
+            <button
+              type="button"
+              className="almacen-btn-secundario"
+              disabled={cargandoCategorias}
+              onClick={abrirNuevoRepuesto}
+            >
+              {cargandoCategorias
+                ? 'Cargando...'
+                : '+ Nuevo repuesto'}
+            </button>
 
             <button
               type="button"
@@ -1291,6 +1480,275 @@ function AlmacenPage() {
 
         </div>
       )}
+
+      {modalNuevoRepuesto &&
+        puedeEditarInventario && (
+
+          <div
+            className="almacen-modal-overlay"
+            onMouseDown={(e) => {
+
+              if (
+                e.target ===
+                e.currentTarget
+              ) {
+                setModalNuevoRepuesto(false)
+              }
+            }}
+          >
+
+            <div className="almacen-modal">
+
+              <div className="almacen-modal-header">
+
+                <div>
+                  <h2>
+                    Nuevo repuesto
+                  </h2>
+
+                  <p>
+                    Registra un nuevo repuesto
+                    en el catálogo del almacén.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="almacen-modal-cerrar"
+                  onClick={() =>
+                    setModalNuevoRepuesto(false)
+                  }
+                >
+                  ×
+                </button>
+
+              </div>
+
+
+              <div className="almacen-modal-body">
+
+                {mensajeRepuesto && (
+
+                  <div className="almacen-modal-error">
+                    {mensajeRepuesto}
+                  </div>
+
+                )}
+
+
+                <div className="almacen-form-grid">
+
+                  <div className="almacen-form-campo">
+
+                    <label>
+                      Código *
+                    </label>
+
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={
+                        formRepuesto.codigo
+                      }
+                      onChange={(e) =>
+                        setFormRepuesto({
+                          ...formRepuesto,
+                          codigo:
+                            e.target.value,
+                        })
+                      }
+                      placeholder="Ej. REP-001"
+                    />
+
+                  </div>
+
+
+                  <div className="almacen-form-campo">
+
+                    <label>
+                      Nombre *
+                    </label>
+
+                    <input
+                      type="text"
+                      maxLength={150}
+                      value={
+                        formRepuesto.nombre
+                      }
+                      onChange={(e) =>
+                        setFormRepuesto({
+                          ...formRepuesto,
+                          nombre:
+                            e.target.value,
+                        })
+                      }
+                      placeholder="Ej. Filtro de aceite"
+                    />
+
+                  </div>
+
+                </div>
+
+
+                <div className="almacen-form-campo">
+
+                  <label>
+                    Categoría *
+                  </label>
+
+                  <select
+                    value={
+                      formRepuesto.categoriaId
+                    }
+                    onChange={(e) =>
+                      setFormRepuesto({
+                        ...formRepuesto,
+                        categoriaId:
+                          e.target.value,
+                      })
+                    }
+                  >
+
+                    <option value="">
+                      Selecciona una categoría
+                    </option>
+
+                    {categorias.map(
+                      categoria => (
+
+                        <option
+                          key={categoria.id}
+                          value={categoria.id}
+                        >
+                          {categoria.nombre}
+                        </option>
+
+                      )
+                    )}
+
+                  </select>
+
+                </div>
+
+
+                <div className="almacen-form-grid">
+
+                  <div className="almacen-form-campo">
+
+                    <label>
+                      Unidad de medida *
+                    </label>
+
+                    <select
+                      value={
+                        formRepuesto.unidadMedida
+                      }
+                      onChange={(e) =>
+                        setFormRepuesto({
+                          ...formRepuesto,
+                          unidadMedida:
+                            e.target.value,
+                        })
+                      }
+                    >
+
+                      <option value="UNIDAD">
+                        Unidad
+                      </option>
+
+                      <option value="LITRO">
+                        Litro
+                      </option>
+
+                      <option value="METRO">
+                        Metro
+                      </option>
+
+                      <option value="JUEGO">
+                        Juego
+                      </option>
+
+                      <option value="GALON">
+                        Galón
+                      </option>
+
+                      <option value="KILOGRAMO">
+                        Kilogramo
+                      </option>
+
+                    </select>
+
+                  </div>
+
+
+                  <div className="almacen-form-campo">
+
+                    <label>
+                      Stock mínimo *
+                    </label>
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={
+                        formRepuesto.stockMinimo
+                      }
+                      onChange={(e) =>
+                        setFormRepuesto({
+                          ...formRepuesto,
+                          stockMinimo:
+                            e.target.value,
+                        })
+                      }
+                      placeholder="0"
+                    />
+
+                  </div>
+
+                </div>
+
+
+                <div className="almacen-ajuste-advertencia">
+                  El repuesto se creará inicialmente sin stock.
+                  Para ingresar existencias utiliza
+                  “Registrar entrada”.
+                </div>
+
+              </div>
+
+
+              <div className="almacen-modal-footer">
+
+                <button
+                  type="button"
+                  className="almacen-btn-secundario"
+                  disabled={guardandoRepuesto}
+                  onClick={() =>
+                    setModalNuevoRepuesto(false)
+                  }
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  className="almacen-btn-principal"
+                  disabled={guardandoRepuesto}
+                  onClick={guardarNuevoRepuesto}
+                >
+                  {guardandoRepuesto
+                    ? 'Creando...'
+                    : 'Crear repuesto'}
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        )}
 
     </div>
 

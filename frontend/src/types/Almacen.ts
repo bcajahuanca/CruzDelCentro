@@ -88,3 +88,16 @@ export interface AjusteRepuestoRequest {
   cantidad: number
   motivo: string
 }
+
+export interface CategoriaRepuesto {
+  id: number
+  nombre: string
+}
+
+export interface RepuestoCreateRequest {
+  codigo: string
+  nombre: string
+  categoriaId: number
+  unidadMedida: string
+  stockMinimo: number
+}
